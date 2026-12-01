@@ -1,5 +1,27 @@
 const mongoose = require('mongoose');
 
+const goalSchema = new mongoose.Schema({
+  scorer: {
+    type: String,
+    required: true,
+    trim: true
+  },
+  assister: {
+    type: String,
+    default: '',
+    trim: true
+  },
+  minute: {
+    type: Number,
+    default: null
+  },
+  team: {
+    type: String,
+    enum: ['home', 'away'],
+    default: 'home'
+  }
+}, { _id: true });
+
 const fixtureSchema = new mongoose.Schema({
   group: {
     type: mongoose.Schema.Types.ObjectId,
@@ -34,7 +56,13 @@ const fixtureSchema = new mongoose.Schema({
   awayScore: {
     type: Number,
     default: null
-  }
+  },
+  referee: {
+    type: String,
+    trim: true,
+    default: ''
+  },
+  goals: [goalSchema]
 }, { timestamps: true });
 
 module.exports = mongoose.model('Fixture', fixtureSchema);

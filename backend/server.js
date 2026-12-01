@@ -1,4 +1,5 @@
-require('dotenv').config();
+const path = require('path');
+require('dotenv').config({ path: path.resolve(__dirname, '.env') });
 const express = require('express');
 const cors = require('cors');
 const mongoose = require('mongoose');
@@ -11,12 +12,37 @@ const poolsRouter = require('./routes/pools');
 const groupsRouter = require('./routes/groups');
 const teamsRouter = require('./routes/teams');
 const fixturesRouter = require('./routes/fixtures');
+const statsRouter = require('./routes/stats');
+const adminRouter = require('./routes/admin');
 
 const app = express();
 
 // Middleware
 app.use(cors());
 app.use(express.json());
+
+// Auto-connect to database for incoming requests (vital in serverless environments)
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+  } catch (err) {
+    console.warn('[KickTable API] Database connection attempt failed:', err.message);
+  }
+  next();
+});
+
+// Root welcome endpoint
+app.get('/', (req, res) => {
+  const dbState = mongoose.connection.readyState;
+  const states = ['disconnected', 'connected', 'connecting', 'disconnecting'];
+  res.json({
+    status: 'ok',
+    app: 'KickTable API',
+    database: states[dbState] || 'unknown',
+    version: '1.0.0',
+    documentation: 'Access API routes at /api/*'
+  });
+});
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {
@@ -36,6 +62,8 @@ app.use('/api/pools', poolsRouter);
 app.use('/api/groups', groupsRouter);
 app.use('/api/teams', teamsRouter);
 app.use('/api/fixtures', fixturesRouter);
+app.use('/api/stats', statsRouter);
+app.use('/api/admin', adminRouter);
 
 // 404 Handler for undefined routes
 app.use((req, res, next) => {
@@ -62,6 +90,14 @@ async function startServer() {
   return server;
 }
 
-startServer();
+// Only start the listening server when run directly (not in Vercel serverless functions)
+if (!process.env.VERCEL) {
+  startServer();
+} else {
+  // Eagerly connect in serverless
+  connectDB().catch((err) => {
+    console.warn('[KickTable API] Serverless cold start DB connection warning:', err.message);
+  });
+}
 
 module.exports = app;

@@ -12,6 +12,11 @@ const userSchema = new mongoose.Schema({
     lowercase: true,
     trim: true
   },
+  role: {
+    type: String,
+    enum: ['admin', 'organizer', 'user'],
+    default: 'organizer'
+  },
   passwordHash: {
     type: String,
     default: ''
